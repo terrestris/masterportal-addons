@@ -34,10 +34,7 @@ The E2E tests are triggered automatically on pull requests against the `main` br
 
 ```bash
 npm run test:e2e:docker                       # build + test all addons, reports in playwright-report/<addon>/
-
-# a single addon
-mkdir -p playwright-report test-results
-HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f compose.e2e.yml run --rm --build -e ADDON_NAME=exporter e2e npx playwright test
+ADDONS=exporter npm run test:e2e:docker       # test only some addons (space separated), the build always contains all
 
 # debug on the host (Playwright UI) against the built portal on http://localhost:8080/e2e/
 docker compose -f compose.e2e.yml up --build portal
@@ -45,4 +42,4 @@ npm ci && npx playwright install chromium
 ADDON_NAME=exporter npx playwright test --ui
 ```
 
-The Masterportal version defaults to the current LTS. Override it locally with `MASTERPORTAL_TAG=v3.x.y` in a `.env` file in the repo root (not committed, read by Docker Compose), in CI with the repository variable `MASTERPORTAL_TAG` (Settings → Secrets and variables → Actions → Variables). The tested addons are listed in `test/e2e/config/addonsConf.json`.
+The Masterportal version defaults to the current LTS. Override it locally with `MASTERPORTAL_TAG=v3.x.y` in a `.env` file in the repo root (not committed, read by Docker Compose), in CI with the repository variable `MASTERPORTAL_TAG` (Settings → Secrets and variables → Actions → Variables). The built addons are listed in `test/e2e/config/addonsConf.json`.

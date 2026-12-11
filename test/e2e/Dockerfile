@@ -14,10 +14,8 @@ RUN npm ci --ignore-scripts
 
 COPY . /src
 
-# space separated addon list, default: keys of test/e2e/config/addonsConf.json
-ARG ADDONS=""
-RUN ADDONS="${ADDONS:-$(node -p "Object.keys(require('/src/test/e2e/config/addonsConf.json')).join(' ')")}" \
-    && for ADDON in $ADDONS; do \
+# always all addons of addonsConf.json, the e2e portal config references all of them
+RUN for ADDON in $(node -p "Object.keys(require('/src/test/e2e/config/addonsConf.json')).join(' ')"); do \
         echo "Adding addon $ADDON" \
         && cp -r "/src/$ADDON" "addons/$ADDON" \
         && if [ -f "addons/$ADDON/package-lock.json" ]; then (cd "addons/$ADDON" && npm ci); \

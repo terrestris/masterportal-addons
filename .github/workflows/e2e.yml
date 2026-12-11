@@ -10,6 +10,7 @@ env:
   MASTERPORTAL_REPO: https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal
   # set the repository variable MASTERPORTAL_TAG to override
   MASTERPORTAL_TAG: ${{ vars.MASTERPORTAL_TAG || 'v3.27.1' }}
+  # addons to test, all of them are always built
   ADDONS: "exporter importer tourGuide simpleLineChart iconTheme"
 
 jobs:
