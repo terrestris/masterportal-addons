@@ -3,7 +3,7 @@ const { defineConfig, devices } = require("@playwright/test");
 
 const ADDON_NAME = process.env.ADDON_NAME || "tourGuide";
 if (!process.env.ADDON_NAME) {
-  console.warn("ADDON_NAME environment variable not set, using default: exporter");
+  console.warn("ADDON_NAME environment variable not set, using default: tourGuide");
 }
 const BASE_URL = process.env.BASE_URL || "http://localhost:8080";
 
@@ -13,6 +13,8 @@ const CHROMIUM_EXECUTABLE =
 
 module.exports = defineConfig({
     testDir: "./test/e2e",
+    // per addon, test-results/ itself may be a mount point (compose.e2e.yml)
+    outputDir: `test-results/${ADDON_NAME}`,
     testMatch: [
         "addon.spec.js",
         `**/${ADDON_NAME}.spec.js`,
@@ -21,7 +23,7 @@ module.exports = defineConfig({
     workers: 1,
     reporter: [
         ["list"],
-        ["html", { outputFolder: "playwright-report", open: "never" }],
+        ["html", { outputFolder: `playwright-report/${ADDON_NAME}`, open: "never" }],
     ],
     use: {
         baseURL: BASE_URL,

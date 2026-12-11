@@ -14,16 +14,16 @@
   "scripts": {
     "lint": "eslint --max-warnings 0 \"./**/*.js\"",
     "test:e2e": "playwright test --config=playwright.config.js",
-    "test:e2e:report": "playwright show-report playwright-report"
+    "test:e2e:all": "rc=0; for a in ${ADDONS:-$(node -p \"Object.keys(require('./test/e2e/config/addonsConf.json')).join(' ')\")}; do ADDON_NAME=$a playwright test || rc=1; done; exit $rc",
+    "test:e2e:docker": "mkdir -p playwright-report test-results && HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f compose.e2e.yml up --build --abort-on-container-exit --exit-code-from e2e",
+    "test:e2e:report": "playwright show-report playwright-report/${ADDON_NAME:-tourGuide}"
   },
-  "dependencies": {},
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "babel-eslint": "^10.1.0",
     "eslint": "^10.4.1",
     "eslint-plugin-chai-friendly": "^1.2.0",
     "eslint-plugin-vue": "^10.9.2",
-    "@playwright/test": "^1.60.0",
-    "vue-eslint-parser": "^10.4.1",
-    "wait-on": "^9.0.10"
+    "vue-eslint-parser": "^10.4.1"
   }
 }
