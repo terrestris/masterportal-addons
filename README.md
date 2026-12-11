@@ -30,14 +30,18 @@ The unit tests run together with the Masterportal core module tests. They can be
 
 ### E2E
 
-The E2E tests are triggered automatically on pull requests against the `main` branch. Since the Masterportal core does not support e2e tests, the test files can be found in `test/e2e` on the project root. The same setup runs locally (Node.js >= 22.19, see the engines of the Masterportal version):
+The E2E tests are triggered automatically on pull requests against the `main` branch. Since the Masterportal core does not support e2e tests, the test files can be found in `test/e2e` on the project root. CI and local runs use the same Docker setup ([compose.e2e.yml](compose.e2e.yml), [test/e2e/Dockerfile](test/e2e/Dockerfile)): it builds the Masterportal with all addons and runs Playwright in a container. Requirement: Docker with Compose v2.
 
 ```bash
-npm ci
-npx playwright install chromium
-npm run test:e2e:setup                # clones the Masterportal LTS into .masterportal/ and builds it with all addons
-npm run test:e2e:all                  # all addons
-ADDON_NAME=exporter npm run test:e2e  # a single addon
+npm run test:e2e:docker                       # build + test all addons, reports in playwright-report/<addon>/
+
+# a single addon
+docker compose -f compose.e2e.yml run --rm --build -e ADDON_NAME=exporter e2e npx playwright test
+
+# debug on the host (Playwright UI) against the built portal on http://localhost:8080/e2e/
+docker compose -f compose.e2e.yml up --build portal
+npm ci && npx playwright install chromium
+ADDON_NAME=exporter npx playwright test --ui
 ```
 
-The Masterportal version defaults to the current LTS. Override it locally with `MASTERPORTAL_TAG=v3.x.y` in a `.env` file in the repo root (not committed), in CI with the repository variable `MASTERPORTAL_TAG` (Settings → Secrets and variables → Actions → Variables). The tested addons are listed in `test/e2e/config/addonsConf.json`. Use `MP_DIR` to build in an existing Masterportal checkout of the same tag. Rerun `npm run test:e2e:setup` after changing addon code.
+The Masterportal version defaults to the current LTS. Override it locally with `MASTERPORTAL_TAG=v3.x.y` in a `.env` file in the repo root (not committed, read by Docker Compose), in CI with the repository variable `MASTERPORTAL_TAG` (Settings → Secrets and variables → Actions → Variables). The tested addons are listed in `test/e2e/config/addonsConf.json`.

@@ -26,14 +26,18 @@ Bitte lesen Sie die `README`- oder `doc`-Dateien im jeweiligen Addon-Ordner.
 
 ### E2E
 
-Die E2E-Tests laufen automatisch bei Pull Requests gegen `main` und lokal mit denselben Schritten (Node.js >= 22.19):
+Die E2E-Tests laufen automatisch bei Pull Requests gegen `main`. CI und lokale Läufe nutzen dasselbe Docker-Setup ([compose.e2e.yml](compose.e2e.yml), [test/e2e/Dockerfile](test/e2e/Dockerfile)): Es baut das Masterportal mit allen Addons und startet Playwright in einem Container. Voraussetzung: Docker mit Compose v2.
 
 ```bash
-npm ci
-npx playwright install chromium
-npm run test:e2e:setup                # klont das Masterportal-LTS nach .masterportal/ und baut es mit allen Addons
-npm run test:e2e:all                  # alle Addons
-ADDON_NAME=exporter npm run test:e2e  # ein einzelnes Addon
+npm run test:e2e:docker                       # alle Addons bauen und testen, Reports in playwright-report/<addon>/
+
+# ein einzelnes Addon
+docker compose -f compose.e2e.yml run --rm --build -e ADDON_NAME=exporter e2e npx playwright test
+
+# Debugging auf dem Host (Playwright UI) gegen das gebaute Portal unter http://localhost:8080/e2e/
+docker compose -f compose.e2e.yml up --build portal
+npm ci && npx playwright install chromium
+ADDON_NAME=exporter npx playwright test --ui
 ```
 
-Standardmäßig wird gegen das aktuelle LTS getestet. Lokal lässt sich die Version mit `MASTERPORTAL_TAG=v3.x.y` in einer `.env` im Repo-Root überschreiben (wird nicht eingecheckt), in der CI über die Repository-Variable `MASTERPORTAL_TAG` (Settings → Secrets and variables → Actions → Variables). Die getesteten Addons stehen in `test/e2e/config/addonsConf.json`. Nach Änderungen am Addon-Code `npm run test:e2e:setup` erneut ausführen.
+Standardmäßig wird gegen das aktuelle LTS getestet. Lokal lässt sich die Version mit `MASTERPORTAL_TAG=v3.x.y` in einer `.env` im Repo-Root überschreiben (wird nicht eingecheckt, Docker Compose liest sie ein), in der CI über die Repository-Variable `MASTERPORTAL_TAG` (Settings → Secrets and variables → Actions → Variables). Die getesteten Addons stehen in `test/e2e/config/addonsConf.json`.

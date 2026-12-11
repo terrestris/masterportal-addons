@@ -10,123 +10,29 @@ env:
   MASTERPORTAL_REPO: https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal
   # set the repository variable MASTERPORTAL_TAG to override
   MASTERPORTAL_TAG: ${{ vars.MASTERPORTAL_TAG || 'v3.27.1' }}
-  NODE_VERSION: 24.21.0
   ADDONS: "exporter importer tourGuide simpleLineChart iconTheme"
 
-defaults:
-  run:
-    shell: bash
-
 jobs:
-  # ── 1. Build ──────────────────────────────────────────────────────────────────
-  build:
-    name: Build – all addons
-    runs-on: ubuntu-latest
-    outputs:
-      addons: ${{ steps.setup.outputs.addons }}
-
-    steps:
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-
-          sudo apt-get install -y \
-            git \
-            jq \
-            python3 \
-            make \
-            g++ \
-            pkg-config \
-            libcairo2-dev \
-            libpango1.0-dev \
-            libpixman-1-dev \
-            libjpeg-dev \
-            libgif-dev \
-            librsvg2-dev
-
-      - name: Checkout masterportal-addons
-        uses: actions/checkout@v7
-        with:
-          path: masterportal-addons
-
-      - name: Build Masterportal with all addons
-        id: setup
-        working-directory: masterportal-addons
-        env:
-          MP_DIR: ../masterportal
-          npm_config_build_from_source: 'false'
-        run: npm run test:e2e:setup
-
-      - name: Upload dist artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: masterportal-dist
-          path: masterportal/dist/
-          retention-days: 1
-
-  # ── 2. Test ───────────────────────────────────────────────────────────────────
-  test:
-    name: Test – ${{ matrix.addon }}
-    needs: build
+  e2e:
+    name: Build & test all addons
     runs-on: ubuntu-latest
 
-    strategy:
-      fail-fast: false
-      matrix:
-        addon: ${{ fromJSON(needs.build.outputs.addons) }}
-
-    env:
-      ADDON_NAME: ${{ matrix.addon }}
-
     steps:
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Install Playwright system dependencies
-        run: |
-          sudo apt-get update
-
-          sudo apt-get install -y \
-            git \
-            jq \
-            ca-certificates \
-            fonts-freefont-ttf \
-            fonts-noto-color-emoji
-
       - name: Checkout masterportal-addons
         uses: actions/checkout@v7
-        with:
-          path: masterportal-addons
 
-      - name: Download dist artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: masterportal-dist
-          path: masterportal-dist
-
-      - name: Install Playwright and browsers
-        working-directory: masterportal-addons
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-
-      - name: Run Playwright E2E tests
-        working-directory: masterportal-addons
-        env:
-          MP_DIST: ../masterportal-dist
-        run: npm run test:e2e -- --reporter=html --output=playwright-report
+      # builds the Masterportal with all addons and runs Playwright, see compose.e2e.yml
+      - name: Run E2E tests in Docker
+        run: npm run test:e2e:docker
 
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ env.ADDON_NAME }}
-          path: masterportal-addons/playwright-report/
+          name: playwright-report
+          path: playwright-report/
           retention-days: 14
+
+      - name: Clean up containers
+        if: always()
+        run: docker compose -f compose.e2e.yml down --rmi local
