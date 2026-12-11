@@ -13,17 +13,18 @@
   },
   "scripts": {
     "lint": "eslint --max-warnings 0 \"./**/*.js\"",
+    "test:e2e:setup": "bash test/e2e/setup.sh",
     "test:e2e": "playwright test --config=playwright.config.js",
+    "test:e2e:all": "rc=0; for a in $(node -p \"Object.keys(require('./test/e2e/config/addonsConf.json')).join(' ')\"); do ADDON_NAME=$a playwright test || rc=1; done; exit $rc",
     "test:e2e:report": "playwright show-report playwright-report"
   },
-  "dependencies": {},
   "devDependencies": {
+    "@playwright/test": "^1.60.0",
     "babel-eslint": "^10.1.0",
     "eslint": "^10.4.1",
     "eslint-plugin-chai-friendly": "^1.2.0",
     "eslint-plugin-vue": "^10.9.2",
-    "@playwright/test": "^1.60.0",
-    "vue-eslint-parser": "^10.4.1",
-    "wait-on": "^9.0.10"
+    "serve": "^14.2.8",
+    "vue-eslint-parser": "^10.4.1"
   }
 }

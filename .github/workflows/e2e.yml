@@ -6,13 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# Masterportal tag and addon list are defined in test/e2e/setup.sh and
+# test/e2e/config/addonsConf.json
 env:
-  MASTERPORTAL_REPO: https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal
-  MASTERPORTAL_TAG: v3.27.0
-  SERVE_PORT: 8080
-  SERVE_HOST: localhost
   NODE_VERSION: 24.21.0
-  ADDONS: "exporter importer tourGuide simpleLineChart iconTheme"
 
 defaults:
   run:
@@ -23,6 +20,8 @@ jobs:
   build:
     name: Build – all addons
     runs-on: ubuntu-latest
+    outputs:
+      addons: ${{ steps.setup.outputs.addons }}
 
     steps:
       - name: Setup Node.js
@@ -53,81 +52,13 @@ jobs:
         with:
           path: masterportal-addons
 
-      - name: Clone Masterportal
-        run: |
-          git clone \
-            --branch "$MASTERPORTAL_TAG" \
-            --depth 1 \
-            "$MASTERPORTAL_REPO" \
-            masterportal
-
-      - name: Install Masterportal dependencies
-        working-directory: masterportal
+      - name: Build Masterportal with all addons
+        id: setup
+        working-directory: masterportal-addons
         env:
+          MP_DIR: ../masterportal
           npm_config_build_from_source: 'false'
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --ignore-scripts
-          else
-            npm install --ignore-scripts
-          fi
-
-      - name: Copy all addons into masterportal/addons/
-        run: |
-          mkdir -p masterportal/addons
-
-          for ADDON_NAME in ${{ env.ADDONS }}; do
-            ADDON_SRC="masterportal-addons/$ADDON_NAME"
-            ADDON_DEST="masterportal/addons/$ADDON_NAME"
-
-            if [ ! -d "$ADDON_SRC" ]; then
-              echo "::error::Addon directory not found: $ADDON_SRC"
-              exit 1
-            fi
-
-            cp -r "$ADDON_SRC" "$ADDON_DEST"
-            echo "Copied $ADDON_SRC -> $ADDON_DEST"
-          done
-
-      - name: Install addon dependencies
-        run: |
-          for ADDON_NAME in ${{ env.ADDONS }}; do
-            ADDON_DEST="masterportal/addons/$ADDON_NAME"
-
-            if [ -f "$ADDON_DEST/package.json" ]; then
-              echo "package.json found for addon: $ADDON_NAME"
-              cd "$ADDON_DEST"
-
-              if [ -f package-lock.json ]; then
-                echo "Running npm ci for $ADDON_NAME..."
-                npm ci
-              else
-                echo "Running npm install for $ADDON_NAME..."
-                npm install
-              fi
-
-              cd -
-            else
-              echo "No package.json found for addon: $ADDON_NAME"
-            fi
-          done
-
-      - name: Copy e2e config into masterportal/portal
-        working-directory: masterportal
-        # we need at least two portals starting with masterportal version 3.27
-        # otherwise the build will fail
-        run: |
-          cp -r ../masterportal-addons/test/e2e/config portal/e2e
-          cp -r ../masterportal-addons/test/e2e/config/addonsConf.json addons/addonsConf.json
-
-      - name: Build Masterportal
-        working-directory: masterportal
-        env:
-          NODE_OPTIONS: '--max-old-space-size=3072'
-        run: |
-          set -x
-          echo "" | npm run build
-          cat dist/e2e/index.html
+        run: npm run test:e2e:setup
 
       - name: Upload dist artifact
         uses: actions/upload-artifact@v7
@@ -145,7 +76,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        addon: [exporter, importer, tourGuide, simpleLineChart, iconTheme]
+        addon: ${{ fromJSON(needs.build.outputs.addons) }}
 
     env:
       ADDON_NAME: ${{ matrix.addon }}
@@ -181,40 +112,14 @@ jobs:
       - name: Install Playwright and browsers
         working-directory: masterportal-addons
         run: |
-          if [ ! -f package.json ]; then
-            npm init -y
-          fi
-
-          npm install --save-dev \
-            @playwright/test \
-            wait-on \
-            serve
-
+          npm ci
           npx playwright install --with-deps chromium
-
-      - name: Serve built Masterportal
-        working-directory: masterportal-addons
-        run: |
-          npx serve \
-            --listen ${{ env.SERVE_PORT }} \
-            --no-clipboard \
-            --no-port-switching \
-            ../masterportal-dist &
-
-      - name: Wait for static server to be ready
-        working-directory: masterportal-addons
-        run: |
-          npx wait-on \
-            --timeout 30000 \
-            --interval 1000 \
-            "http://${{ env.SERVE_HOST }}:${{ env.SERVE_PORT }}"
 
       - name: Run Playwright E2E tests
         working-directory: masterportal-addons
         env:
-          BASE_URL: http://${{ env.SERVE_HOST }}:${{ env.SERVE_PORT }}
-        run: |
-          ADDON_NAME=${{ env.ADDON_NAME }} npm run test:e2e -- --reporter=html --output=playwright-report
+          MP_DIST: ../masterportal-dist
+        run: npm run test:e2e -- --reporter=html --output=playwright-report
 
       - name: Upload Playwright report
         if: always()
@@ -223,10 +128,3 @@ jobs:
           name: playwright-report-${{ env.ADDON_NAME }}
           path: masterportal-addons/playwright-report/
           retention-days: 14
-
-      - name: Stop static server
-        if: always()
-        run: |
-          if [ -n "$SERVE_PID" ]; then
-            kill "$SERVE_PID" || true
-          fi
