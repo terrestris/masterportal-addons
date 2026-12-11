@@ -2,12 +2,20 @@
 # Builds a Masterportal (LTS) with all addons from test/e2e/config/addonsConf.json
 # and the e2e portal. Used by CI and for local e2e runs.
 #
-#   MASTERPORTAL_TAG  Masterportal tag to build against (default below, CI sets it in e2e.yml)
+# Settings, from environment or a local (not committed) .env in the repo root:
+#   MASTERPORTAL_TAG  Masterportal tag to build against (default below; CI: repo variable, see e2e.yml)
 #   ADDONS            space separated addon list (default: keys of addonsConf.json)
 #   MP_DIR            Masterportal checkout (default: .masterportal in repo root)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+if [ -f "$ROOT/.env" ]; then
+    # MASTERPORTAL_TAG from the environment (CI) wins over .env
+    ENV_TAG="${MASTERPORTAL_TAG:-}"
+    # shellcheck disable=SC1091
+    . "$ROOT/.env"
+    MASTERPORTAL_TAG="${ENV_TAG:-${MASTERPORTAL_TAG:-}}"
+fi
 MASTERPORTAL_TAG="${MASTERPORTAL_TAG:-v3.27.1}"
 MASTERPORTAL_REPO="${MASTERPORTAL_REPO:-https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal}"
 MP_DIR="${MP_DIR:-.masterportal}"

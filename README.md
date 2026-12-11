@@ -40,4 +40,4 @@ npm run test:e2e:all                  # all addons
 ADDON_NAME=exporter npm run test:e2e  # a single addon
 ```
 
-The Masterportal version is set in `test/e2e/setup.sh` (`MASTERPORTAL_TAG`), the tested addons in `test/e2e/config/addonsConf.json`. Use `MP_DIR` to build in an existing Masterportal checkout of the same tag. Rerun `npm run test:e2e:setup` after changing addon code.
+The Masterportal version defaults to the current LTS. Override it locally with `MASTERPORTAL_TAG=v3.x.y` in a `.env` file in the repo root (not committed), in CI with the repository variable `MASTERPORTAL_TAG` (Settings → Secrets and variables → Actions → Variables). The tested addons are listed in `test/e2e/config/addonsConf.json`. Use `MP_DIR` to build in an existing Masterportal checkout of the same tag. Rerun `npm run test:e2e:setup` after changing addon code.

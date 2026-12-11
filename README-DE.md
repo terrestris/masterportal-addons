@@ -36,4 +36,4 @@ npm run test:e2e:all                  # alle Addons
 ADDON_NAME=exporter npm run test:e2e  # ein einzelnes Addon
 ```
 
-Die Masterportal-Version steht in `test/e2e/setup.sh` (`MASTERPORTAL_TAG`), die getesteten Addons in `test/e2e/config/addonsConf.json`. Nach Änderungen am Addon-Code `npm run test:e2e:setup` erneut ausführen.
+Standardmäßig wird gegen das aktuelle LTS getestet. Lokal lässt sich die Version mit `MASTERPORTAL_TAG=v3.x.y` in einer `.env` im Repo-Root überschreiben (wird nicht eingecheckt), in der CI über die Repository-Variable `MASTERPORTAL_TAG` (Settings → Secrets and variables → Actions → Variables). Die getesteten Addons stehen in `test/e2e/config/addonsConf.json`. Nach Änderungen am Addon-Code `npm run test:e2e:setup` erneut ausführen.

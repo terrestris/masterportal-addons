@@ -8,7 +8,8 @@ on:
 
 env:
   MASTERPORTAL_REPO: https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal
-  MASTERPORTAL_TAG: v3.27.1
+  # set the repository variable MASTERPORTAL_TAG to override
+  MASTERPORTAL_TAG: ${{ vars.MASTERPORTAL_TAG || 'v3.27.1' }}
   NODE_VERSION: 24.21.0
   ADDONS: "exporter importer tourGuide simpleLineChart iconTheme"
 
