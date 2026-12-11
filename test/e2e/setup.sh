@@ -40,6 +40,8 @@ for ADDON in $ADDONS; do
     tar -C "$ROOT/$ADDON" --exclude=node_modules -cf - . | tar -C "addons/$ADDON" -xf -
     if [ -f "addons/$ADDON/package-lock.json" ]; then
         (cd "addons/$ADDON" && npm ci)
+    elif [ -f "addons/$ADDON/package.json" ]; then
+        (cd "addons/$ADDON" && npm install)
     fi
 done
 
