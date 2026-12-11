@@ -2,7 +2,8 @@
 # Builds a Masterportal (LTS) with all addons from test/e2e/config/addonsConf.json
 # and the e2e portal. Used by CI and for local e2e runs.
 #
-#   MASTERPORTAL_TAG  Masterportal tag to build against (default below)
+#   MASTERPORTAL_TAG  Masterportal tag to build against (default below, CI sets it in e2e.yml)
+#   ADDONS            space separated addon list (default: keys of addonsConf.json)
 #   MP_DIR            Masterportal checkout (default: .masterportal in repo root)
 set -euo pipefail
 
@@ -12,10 +13,11 @@ MASTERPORTAL_REPO="${MASTERPORTAL_REPO:-https://gitlab.opencode.de/lgvhh/urban-d
 MP_DIR="${MP_DIR:-.masterportal}"
 [[ "$MP_DIR" = /* ]] || MP_DIR="$ROOT/$MP_DIR"
 CONF="$ROOT/test/e2e/config/addonsConf.json"
-ADDONS="$(node -p "Object.keys(require('$CONF')).join(' ')")"
+ADDONS="${ADDONS:-$(node -p "Object.keys(require('$CONF')).join(' ')")}"
 
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
-    echo "addons=$(node -p "JSON.stringify(Object.keys(require('$CONF')))")" >> "$GITHUB_OUTPUT"
+    # shellcheck disable=SC2086
+    echo "addons=$(node -p "JSON.stringify(process.argv.slice(1))" $ADDONS)" >> "$GITHUB_OUTPUT"
 fi
 
 if [ ! -d "$MP_DIR" ]; then
