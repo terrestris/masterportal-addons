@@ -36,7 +36,8 @@ The E2E tests are triggered automatically on pull requests against the `main` br
 npm run test:e2e:docker                       # build + test all addons, reports in playwright-report/<addon>/
 
 # a single addon
-docker compose -f compose.e2e.yml run --rm --build -e ADDON_NAME=exporter e2e npx playwright test
+mkdir -p playwright-report test-results
+HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f compose.e2e.yml run --rm --build -e ADDON_NAME=exporter e2e npx playwright test
 
 # debug on the host (Playwright UI) against the built portal on http://localhost:8080/e2e/
 docker compose -f compose.e2e.yml up --build portal
