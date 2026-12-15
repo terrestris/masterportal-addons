@@ -10,7 +10,7 @@ This addon is a demonstration addon (not intended for production environments). 
 
 ## Supported Masterportal Versions
 
-- [v3.3.3](https://bitbucket.org/geowerkstatt-hamburg/masterportal/src/v3.3.3/)
+- [v3.27.x (LTS)](https://gitlab.opencode.de/lgvhh/urban-data-solutions/masterportal/-/tree/v3.27.1)
 
 ## Prerequisites
 

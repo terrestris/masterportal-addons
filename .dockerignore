@@ -1,0 +1,7 @@
+.git
+.env*
+**/node_modules
+.masterportal
+.act-artifacts
+playwright-report
+test-results
